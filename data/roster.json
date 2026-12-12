@@ -1,0 +1,296 @@
+{
+    "sheet":  "data/attendance.xlsx",
+    "updatedAt":  "2026-12-12T18:29:28.6182861Z",
+    "total":  32,
+    "checkedIn":  1,
+    "guests":  [
+                   {
+                       "row":  2,
+                       "firstName":  "Amara",
+                       "lastName":  "Okafor",
+                       "email":  "amara.okafor@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  true
+                   },
+                   {
+                       "row":  3,
+                       "firstName":  "Daniel",
+                       "lastName":  "Smith",
+                       "email":  "daniel.smith@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  false
+                   },
+                   {
+                       "row":  4,
+                       "firstName":  "Olivia",
+                       "lastName":  "Chen",
+                       "email":  "olivia.chen@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  false
+                   },
+                   {
+                       "row":  5,
+                       "firstName":  "Ethan",
+                       "lastName":  "Brown",
+                       "email":  "ethan.brown@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  false
+                   },
+                   {
+                       "row":  6,
+                       "firstName":  "Ada",
+                       "lastName":  "Adeyemi",
+                       "email":  "ada.adeyemi@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  false
+                   },
+                   {
+                       "row":  7,
+                       "firstName":  "Noah",
+                       "lastName":  "Wilson",
+                       "email":  "noah.wilson@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  false
+                   },
+                   {
+                       "row":  8,
+                       "firstName":  "Maya",
+                       "lastName":  "Patel",
+                       "email":  "maya.patel@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  false
+                   },
+                   {
+                       "row":  9,
+                       "firstName":  "Liam",
+                       "lastName":  "Johnson",
+                       "email":  "liam.johnson@example.com",
+                       "tableName":  "Table 1",
+                       "tableNumber":  1,
+                       "checked":  false
+                   },
+                   {
+                       "row":  10,
+                       "firstName":  "Sophia",
+                       "lastName":  "Lee",
+                       "email":  "sophia.lee@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  11,
+                       "firstName":  "David",
+                       "lastName":  "Taylor",
+                       "email":  "david.taylor@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  12,
+                       "firstName":  "Chloe",
+                       "lastName":  "Mensah",
+                       "email":  "chloe.mensah@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  13,
+                       "firstName":  "James",
+                       "lastName":  "Clark",
+                       "email":  "james.clark@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  14,
+                       "firstName":  "Zara",
+                       "lastName":  "Williams",
+                       "email":  "zara.williams@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  15,
+                       "firstName":  "Lucas",
+                       "lastName":  "Martin",
+                       "email":  "lucas.martin@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  16,
+                       "firstName":  "Grace",
+                       "lastName":  "Davis",
+                       "email":  "grace.davis@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  17,
+                       "firstName":  "Samuel",
+                       "lastName":  "Thomas",
+                       "email":  "samuel.thomas@example.com",
+                       "tableName":  "Table 2",
+                       "tableNumber":  2,
+                       "checked":  false
+                   },
+                   {
+                       "row":  18,
+                       "firstName":  "Ava",
+                       "lastName":  "White",
+                       "email":  "ava.white@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  19,
+                       "firstName":  "Isaac",
+                       "lastName":  "Harris",
+                       "email":  "isaac.harris@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  20,
+                       "firstName":  "Ella",
+                       "lastName":  "Lewis",
+                       "email":  "ella.lewis@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  21,
+                       "firstName":  "Benjamin",
+                       "lastName":  "Walker",
+                       "email":  "benjamin.walker@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  22,
+                       "firstName":  "Naomi",
+                       "lastName":  "Hall",
+                       "email":  "naomi.hall@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  23,
+                       "firstName":  "Leo",
+                       "lastName":  "Allen",
+                       "email":  "leo.allen@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  24,
+                       "firstName":  "Hannah",
+                       "lastName":  "Young",
+                       "email":  "hannah.young@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  25,
+                       "firstName":  "Elijah",
+                       "lastName":  "King",
+                       "email":  "elijah.king@example.com",
+                       "tableName":  "Table 3",
+                       "tableNumber":  3,
+                       "checked":  false
+                   },
+                   {
+                       "row":  26,
+                       "firstName":  "Mia",
+                       "lastName":  "Wright",
+                       "email":  "mia.wright@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   },
+                   {
+                       "row":  27,
+                       "firstName":  "Caleb",
+                       "lastName":  "Scott",
+                       "email":  "caleb.scott@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   },
+                   {
+                       "row":  28,
+                       "firstName":  "Sarah",
+                       "lastName":  "Green",
+                       "email":  "sarah.green@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   },
+                   {
+                       "row":  29,
+                       "firstName":  "Nathan",
+                       "lastName":  "Baker",
+                       "email":  "nathan.baker@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   },
+                   {
+                       "row":  30,
+                       "firstName":  "Ruby",
+                       "lastName":  "Adams",
+                       "email":  "ruby.adams@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   },
+                   {
+                       "row":  31,
+                       "firstName":  "Jacob",
+                       "lastName":  "Nelson",
+                       "email":  "jacob.nelson@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   },
+                   {
+                       "row":  32,
+                       "firstName":  "Leah",
+                       "lastName":  "Hill",
+                       "email":  "leah.hill@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   },
+                   {
+                       "row":  33,
+                       "firstName":  "Joshua",
+                       "lastName":  "Carter",
+                       "email":  "joshua.carter@example.com",
+                       "tableName":  "Table 4",
+                       "tableNumber":  4,
+                       "checked":  false
+                   }
+               ]
+}
