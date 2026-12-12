@@ -103,6 +103,36 @@ export function filterGuests(
   })
 }
 
+/** On mobile, only keep tables relevant to search / selection so the plan stays scannable. */
+export function filterPlanTables(
+  tables: TableGroup[],
+  options: {
+    compact: boolean
+    tableNumber?: number | "all"
+    queryActive?: boolean
+    matchedTableNumbers?: Set<number>
+    focusTableNumber?: number | null
+  },
+): TableGroup[] {
+  const tableNumber = options.tableNumber ?? "all"
+  let list =
+    tableNumber === "all" ? tables : tables.filter((table) => table.tableNumber === tableNumber)
+
+  if (!options.compact || tableNumber !== "all") return list
+
+  if (options.queryActive) {
+    const matched = options.matchedTableNumbers ?? new Set<number>()
+    return list.filter((table) => matched.has(table.tableNumber))
+  }
+
+  const focus = options.focusTableNumber
+  if (focus != null) {
+    return list.filter((table) => table.tableNumber === focus)
+  }
+
+  return list
+}
+
 export function groupByTable(guests: Guest[]): TableGroup[] {
   const groups = new Map<number, TableGroup>()
   for (const guest of guests) {

@@ -18,11 +18,13 @@ import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { SelectField } from "@/components/ui/select-field"
 import { Separator } from "@/components/ui/separator"
+import { useIsMobileLayout } from "@/hooks/useMediaQuery"
 import { useRoster } from "@/hooks/useRoster"
 import { ApiError, apiFetch } from "@/lib/api"
 import type { Session } from "@/lib/auth"
 import {
   filterGuests,
+  filterPlanTables,
   fullName,
   groupByTable,
   guestLabel,
@@ -42,6 +44,7 @@ type StaffCheckinProps = {
 
 export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffCheckinProps) {
   const { guests, setGuests, source, status, setStatus } = useRoster(true, 0, onUnauthorized)
+  const isMobile = useIsMobileLayout()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
   const [tableNumber, setTableNumber] = useState<number | "all">("all")
@@ -107,6 +110,17 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
   const visibleGroups = groupByTable(visible)
   const selected = guests.find((guest) => guest.row === selectedRow) ?? null
   const detailTable = tables.find((table) => table.tableNumber === openTable) ?? null
+  const planTables = useMemo(
+    () =>
+      filterPlanTables(tables, {
+        compact: isMobile,
+        tableNumber,
+        queryActive: Boolean(query.trim()),
+        matchedTableNumbers: hotTables,
+        focusTableNumber: selected?.tableNumber ?? openTable,
+      }),
+    [tables, isMobile, tableNumber, query, hotTables, selected?.tableNumber, openTable],
+  )
 
   function updateQuery(value: string) {
     setQuery(value)
@@ -323,26 +337,7 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
       </header>
 
       <main className="grid grid-cols-1 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <section className="min-h-0 lg:overflow-y-auto" aria-label="Table plan">
-          <div className="px-4 pt-4">
-            <h2 className="text-base font-medium">Tables</h2>
-          </div>
-          <TablePlan
-            tables={
-              tableNumber === "all" ? tables : tables.filter((table) => table.tableNumber === tableNumber)
-            }
-            hotTables={hotTables}
-            matchedRows={matchedRows}
-            selectedRow={selectedRow}
-            onSelect={(row) => {
-              setSelectedRow(row)
-              setScrollTarget("list")
-            }}
-            onTableOpen={setOpenTable}
-          />
-        </section>
-        <Separator className="lg:hidden" />
-        <aside className="min-h-0 bg-muted/30 lg:overflow-y-auto lg:border-l" aria-label="Guest list">
+        <aside className="min-h-0 bg-muted/30 lg:order-2 lg:overflow-y-auto lg:border-l" aria-label="Guest list">
           <GuestList
             groups={visibleGroups}
             allGuests={guests}
@@ -351,12 +346,36 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
             selectedRow={selectedRow}
             pendingRows={pendingRows}
             onSelect={(row) => {
+              const guest = guests.find((item) => item.row === row)
               setSelectedRow(row)
+              if (isMobile && guest) setTableNumber(guest.tableNumber)
               setScrollTarget("table")
             }}
             onToggle={(guest) => requestCheck(guest, !guest.checked)}
           />
         </aside>
+        <Separator className="lg:hidden" />
+        <section className="min-h-0 lg:order-1 lg:overflow-y-auto" aria-label="Table plan">
+          <div className="px-4 pt-4">
+            <h2 className="text-base font-medium">Tables</h2>
+          </div>
+          <TablePlan
+            tables={planTables}
+            hotTables={hotTables}
+            matchedRows={matchedRows}
+            selectedRow={selectedRow}
+            onSelect={(row) => {
+              const guest = guests.find((item) => item.row === row)
+              setSelectedRow(row)
+              if (guest) setTableNumber(guest.tableNumber)
+              setScrollTarget("list")
+            }}
+            onTableOpen={(number) => {
+              setTableNumber(number)
+              setOpenTable(number)
+            }}
+          />
+        </section>
       </main>
 
       <TableDetail

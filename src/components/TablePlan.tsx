@@ -22,7 +22,7 @@ export function TablePlan({
   onTableOpen,
 }: TablePlanProps) {
   if (!tables.length) {
-    return <p className="p-6 text-sm text-muted-foreground">The guest sheet has not loaded.</p>
+    return <p className="p-6 text-sm text-muted-foreground">No matching tables.</p>
   }
 
   const dim = hotTables.size > 0

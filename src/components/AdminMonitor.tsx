@@ -9,11 +9,13 @@ import { Progress } from "@/components/ui/progress"
 import { SelectField } from "@/components/ui/select-field"
 import { Separator } from "@/components/ui/separator"
 import { useCheckIn } from "@/hooks/useCheckIn"
+import { useIsMobileLayout } from "@/hooks/useMediaQuery"
 import { useRoster } from "@/hooks/useRoster"
 import { ApiError } from "@/lib/api"
 import type { Session } from "@/lib/auth"
 import {
   filterGuests,
+  filterPlanTables,
   fullName,
   groupByTable,
   guestMatches,
@@ -50,6 +52,7 @@ export function AdminMonitor({
     actorName: session.name,
     onUnauthorized,
   })
+  const isMobile = useIsMobileLayout()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
   const [tableNumber, setTableNumber] = useState<number | "all">("all")
@@ -84,6 +87,19 @@ export function AdminMonitor({
     const selected = guests.find((guest) => guest.row === selectedRow)
     return new Set(selected ? [selected.tableNumber] : [])
   }, [guests, matches, query, selectedRow, openTable])
+
+  const selected = guests.find((guest) => guest.row === selectedRow) ?? null
+  const planTables = useMemo(
+    () =>
+      filterPlanTables(tables, {
+        compact: isMobile,
+        tableNumber,
+        queryActive: Boolean(query.trim()),
+        matchedTableNumbers: hotTables,
+        focusTableNumber: selected?.tableNumber ?? openTable,
+      }),
+    [tables, isMobile, tableNumber, query, hotTables, selected?.tableNumber, openTable],
+  )
 
   const detailTable = useMemo(() => {
     const base = tables.find((table) => table.tableNumber === openTable)
@@ -237,30 +253,7 @@ export function AdminMonitor({
       </header>
 
       <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="min-h-0 overflow-y-auto" aria-label="Tables">
-          <div className="px-4 pt-4">
-            <h2 className="text-base font-medium">Tables</h2>
-            <p className="text-xs text-muted-foreground">Tap a table for seat details</p>
-          </div>
-          <TablePlan
-            tables={
-              tableNumber === "all" ? tables : tables.filter((table) => table.tableNumber === tableNumber)
-            }
-            hotTables={hotTables}
-            matchedRows={matchedRows}
-            selectedRow={selectedRow}
-            onSelect={(row) => {
-              setSelectedRow(row)
-              const guest = guests.find((item) => item.row === row)
-              if (guest) setOpenTable(guest.tableNumber)
-            }}
-            onTableOpen={setOpenTable}
-          />
-        </section>
-
-        <Separator className="lg:hidden" />
-
-        <aside className="min-h-0 overflow-y-auto border-t bg-muted/20 lg:border-t-0 lg:border-l" aria-label="Guest list">
+        <aside className="min-h-0 overflow-y-auto bg-muted/20 lg:order-2 lg:border-l" aria-label="Guest list">
           <div className="sticky top-0 z-10 border-b bg-background px-4 py-3">
             <h2 className="text-base font-medium">Guest list</h2>
             <p className="text-xs text-muted-foreground">{visible.length} showing</p>
@@ -277,6 +270,7 @@ export function AdminMonitor({
                   pending={pendingRows.includes(guest.row)}
                   onSelect={() => {
                     setSelectedRow(guest.row)
+                    if (isMobile) setTableNumber(guest.tableNumber)
                     setOpenTable(guest.tableNumber)
                   }}
                   onToggle={() => requestCheck(guest, !guest.checked)}
@@ -285,6 +279,33 @@ export function AdminMonitor({
             )}
           </ul>
         </aside>
+
+        <Separator className="lg:hidden" />
+
+        <section className="min-h-0 overflow-y-auto lg:order-1" aria-label="Tables">
+          <div className="px-4 pt-4">
+            <h2 className="text-base font-medium">Tables</h2>
+            <p className="text-xs text-muted-foreground">Tap a table for seat details</p>
+          </div>
+          <TablePlan
+            tables={planTables}
+            hotTables={hotTables}
+            matchedRows={matchedRows}
+            selectedRow={selectedRow}
+            onSelect={(row) => {
+              setSelectedRow(row)
+              const guest = guests.find((item) => item.row === row)
+              if (guest) {
+                setTableNumber(guest.tableNumber)
+                setOpenTable(guest.tableNumber)
+              }
+            }}
+            onTableOpen={(number) => {
+              setTableNumber(number)
+              setOpenTable(number)
+            }}
+          />
+        </section>
       </main>
 
       <TableDetail
