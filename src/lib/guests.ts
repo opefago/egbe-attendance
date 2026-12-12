@@ -10,18 +10,52 @@ export function normalizeGuest(guest: Guest): Guest {
     email: guest.email ?? "",
     tableName: guest.tableName || `Table ${guest.tableNumber}`,
     tableNumber: Number(guest.tableNumber),
+    seatNumber: Number(guest.seatNumber) || 0,
     checked: guest.checked === true,
+    checkedBy: guest.checkedBy ?? "",
   }
 }
 
+export function assignSeatNumbers(guests: Guest[]): Guest[] {
+  const byTable = new Map<number, Guest[]>()
+  for (const guest of guests) {
+    const list = byTable.get(guest.tableNumber)
+    if (list) list.push(guest)
+    else byTable.set(guest.tableNumber, [guest])
+  }
+  const seatByRow = new Map<number, number>()
+  for (const list of byTable.values()) {
+    list
+      .sort((a, b) => a.row - b.row)
+      .forEach((guest, index) => {
+        seatByRow.set(guest.row, index + 1)
+      })
+  }
+  return guests.map((guest) => ({
+    ...guest,
+    seatNumber: seatByRow.get(guest.row) ?? 1,
+  }))
+}
+
 export function normalizeRoster(payload: RosterPayload): Guest[] {
-  return (payload.guests ?? [])
-    .map(normalizeGuest)
-    .sort((a, b) => a.row - b.row)
+  return assignSeatNumbers(
+    (payload.guests ?? [])
+      .map(normalizeGuest)
+      .sort((a, b) => a.row - b.row),
+  )
 }
 
 export function fullName(guest: Guest) {
   return `${guest.firstName} ${guest.lastName}`.trim()
+}
+
+export function seatLabel(guest: Guest) {
+  return `Seat ${guest.seatNumber}`
+}
+
+export function guestLabel(guest: Guest) {
+  const name = fullName(guest)
+  return name ? `${seatLabel(guest)} · ${name}` : seatLabel(guest)
 }
 
 export function initials(guest: Guest) {
@@ -31,8 +65,42 @@ export function initials(guest: Guest) {
 export function guestMatches(guest: Guest, query: string) {
   const needle = query.trim().toLowerCase()
   if (!needle) return false
-  const haystack = `${guest.firstName} ${guest.lastName} ${guest.email} ${guest.tableName} ${guest.tableNumber}`.toLowerCase()
+  const haystack =
+    `${guest.firstName} ${guest.lastName} ${guest.email} ${guest.tableName} ${guest.tableNumber} seat ${guest.seatNumber} ${guest.checkedBy}`.toLowerCase()
   return haystack.includes(needle)
+}
+
+export function tableIsFull(guestsAtTable: Guest[]) {
+  return guestsAtTable.length > 0 && guestsAtTable.every((guest) => guest.checked)
+}
+
+export function filterGuests(
+  guests: Guest[],
+  options: {
+    query?: string
+    filter?: "all" | "waiting" | "in"
+    tableNumber?: number | null
+    tableStatus?: "all" | "full" | "available"
+  },
+) {
+  const query = options.query?.trim() ?? ""
+  const filter = options.filter ?? "all"
+  const tableNumber = options.tableNumber ?? null
+  const tableStatus = options.tableStatus ?? "all"
+  const byTable = groupByTable(guests)
+  const fullTables = new Set(
+    byTable.filter((table) => tableIsFull(table.guests)).map((table) => table.tableNumber),
+  )
+
+  return guests.filter((guest) => {
+    if (tableNumber != null && guest.tableNumber !== tableNumber) return false
+    if (tableStatus === "full" && !fullTables.has(guest.tableNumber)) return false
+    if (tableStatus === "available" && fullTables.has(guest.tableNumber)) return false
+    if (filter === "waiting" && guest.checked) return false
+    if (filter === "in" && !guest.checked) return false
+    if (query && !guestMatches(guest, query)) return false
+    return true
+  })
 }
 
 export function groupByTable(guests: Guest[]): TableGroup[] {
@@ -48,7 +116,12 @@ export function groupByTable(guests: Guest[]): TableGroup[] {
       })
     }
   }
-  return [...groups.values()].sort((a, b) => a.tableNumber - b.tableNumber)
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      guests: [...group.guests].sort((a, b) => a.seatNumber - b.seatNumber || a.row - b.row),
+    }))
+    .sort((a, b) => a.tableNumber - b.tableNumber)
 }
 
 export function seatPoint(index: number, count: number) {
@@ -85,7 +158,9 @@ export function writeLocalChecks(guests: Guest[]) {
 }
 
 export function toCsv(guests: Guest[]) {
-  const rows = [["FIRST NAME", "LAST NAME", "EMAIL", "TABLE NAME", "TABLE NUMBER", "CHECKED"]]
+  const rows = [
+    ["FIRST NAME", "LAST NAME", "EMAIL", "TABLE NAME", "TABLE NUMBER", "SEAT", "CHECKED", "CHECKED BY"],
+  ]
   for (const guest of guests) {
     rows.push([
       guest.firstName,
@@ -93,7 +168,9 @@ export function toCsv(guests: Guest[]) {
       guest.email,
       guest.tableName,
       String(guest.tableNumber),
+      String(guest.seatNumber),
       guest.checked ? "TRUE" : "FALSE",
+      guest.checkedBy || "",
     ])
   }
   return rows

@@ -1,6 +1,6 @@
 import { Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { fullName, initials } from "@/lib/guests"
+import { fullName, guestLabel, initials, seatLabel } from "@/lib/guests"
 import type { Guest, TableGroup } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -67,12 +67,22 @@ export function GuestList({
                           className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted"
                           onClick={() => onSelect(guest.row)}
                         >
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-medium">
-                            {initials(guest)}
+                          <span className="flex size-9 shrink-0 flex-col items-center justify-center rounded-full bg-secondary text-[10px] leading-none font-medium">
+                            <span className="text-[9px] text-muted-foreground">S{guest.seatNumber}</span>
+                            <span className="mt-0.5 text-[11px]">{initials(guest)}</span>
                           </span>
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">{name}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{guest.tableName}</span>
+                            <span className="block truncate text-sm font-medium">
+                              {name || seatLabel(guest)}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {seatLabel(guest)} · {guest.tableName}
+                            </span>
+                            {guest.checked && guest.checkedBy ? (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                by {guest.checkedBy}
+                              </span>
+                            ) : null}
                             {selected ? (
                               <span className="block truncate text-xs text-muted-foreground">{guest.email}</span>
                             ) : null}
@@ -84,7 +94,11 @@ export function GuestList({
                           variant={guest.checked ? "default" : "outline"}
                           className="mr-1 size-11 shrink-0 rounded-full"
                           aria-pressed={guest.checked}
-                          aria-label={guest.checked ? `Undo check-in for ${name}` : `Check in ${name}`}
+                          aria-label={
+                            guest.checked
+                              ? `Undo check-in for ${guestLabel(guest)}`
+                              : `Check in ${guestLabel(guest)}`
+                          }
                           disabled={pendingRows.includes(guest.row)}
                           onClick={() => onToggle(guest)}
                         >

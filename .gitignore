@@ -12,6 +12,22 @@ dist
 dist-ssr
 *.local
 
+# Secrets / Google credentials
+.env
+.env.*
+!.env.example
+credentials/*
+!credentials/.gitkeep
+*-service-account*.json
+*service-account*.json
+
+# Guest / attendance PII (live source is Google Sheets)
+data/roster.json
+data/attendance.xlsx
+data/source.xlsx
+data/*.xlsx
+data/*.csv
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

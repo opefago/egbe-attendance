@@ -5,7 +5,10 @@ export type Guest = {
   email: string
   tableName: string
   tableNumber: number
+  /** 1-based seat index within the table (sheet row order). */
+  seatNumber: number
   checked: boolean
+  checkedBy: string
 }
 
 export type RosterPayload = {
@@ -20,4 +23,10 @@ export type TableGroup = {
   tableNumber: number
   tableName: string
   guests: Guest[]
+}
+
+export type StaffMember = {
+  row: number
+  name: string
+  privilege: "admin" | "staff"
 }
