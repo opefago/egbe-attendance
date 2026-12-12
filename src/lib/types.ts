@@ -1,3 +1,11 @@
+export type AuditAction = "checkin" | "undo"
+
+export type AuditEvent = {
+  at: string
+  action: AuditAction
+  by: string
+}
+
 export type Guest = {
   row: number
   firstName: string
@@ -9,6 +17,8 @@ export type Guest = {
   seatNumber: number
   checked: boolean
   checkedBy: string
+  /** Chronological check-in / undo history (oldest first). */
+  audit: AuditEvent[]
 }
 
 export type RosterPayload = {

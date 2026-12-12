@@ -1,4 +1,5 @@
 import { Check } from "lucide-react"
+import { CheckInAudit } from "@/components/CheckInAudit"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,11 +17,19 @@ type TableDetailProps = {
   table: TableGroup | null
   pendingRows: number[]
   canCheckIn: boolean
+  allowUndo?: boolean
   onClose: () => void
   onToggle?: (guest: Guest) => void
 }
 
-export function TableDetail({ table, pendingRows, canCheckIn, onClose, onToggle }: TableDetailProps) {
+export function TableDetail({
+  table,
+  pendingRows,
+  canCheckIn,
+  allowUndo = true,
+  onClose,
+  onToggle,
+}: TableDetailProps) {
   const present = table ? table.guests.filter((guest) => guest.checked).length : 0
   const total = table?.guests.length ?? 0
   const progress = total ? (present / total) * 100 : 0
@@ -59,13 +68,9 @@ export function TableDetail({ table, pendingRows, canCheckIn, onClose, onToggle 
                         {guest.email ? ` · ${guest.email}` : ""}
                         {guest.checked ? " · in" : " · waiting"}
                       </span>
-                      {guest.checked && guest.checkedBy ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          by {guest.checkedBy}
-                        </span>
-                      ) : null}
+                      <CheckInAudit guest={guest} />
                     </span>
-                    {canCheckIn && onToggle ? (
+                    {canCheckIn && onToggle && (!guest.checked || allowUndo) ? (
                       <Button
                         type="button"
                         size="icon"

@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react"
 import { Check, LogOut, RefreshCw, Search } from "lucide-react"
+import { CheckInAudit } from "@/components/CheckInAudit"
 import { CheckInConfirm } from "@/components/CheckInConfirm"
 import { TableDetail } from "@/components/TableDetail"
 import { TablePlan } from "@/components/TablePlan"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
-import { SelectField } from "@/components/ui/select-field"
 import { Separator } from "@/components/ui/separator"
+import { TableSelect } from "@/components/TableSelect"
 import { useCheckIn } from "@/hooks/useCheckIn"
 import { useIsMobileLayout } from "@/hooks/useMediaQuery"
 import { useRoster } from "@/hooks/useRoster"
@@ -219,27 +220,12 @@ export function AdminMonitor({
             ))}
           </div>
           <div className="mt-2">
-            <label htmlFor="monitor-table-filter" className="sr-only">
-              Filter by table
-            </label>
-            <SelectField
+            <TableSelect
               id="monitor-table-filter"
-              value={tableNumber === "all" ? "all" : String(tableNumber)}
-              onChange={(event) => {
-                const value = event.target.value
-                setTableNumber(value === "all" ? "all" : Number(value))
-              }}
-            >
-              <option value="all">All tables</option>
-              {tables.map((table) => {
-                const present = table.guests.filter((guest) => guest.checked).length
-                return (
-                  <option key={table.tableNumber} value={table.tableNumber}>
-                    Table {table.tableNumber} · {table.tableName} ({present}/{table.guests.length})
-                  </option>
-                )
-              })}
-            </SelectField>
+              tables={tables}
+              value={tableNumber}
+              onChange={(next) => setTableNumber(next === null ? "all" : next)}
+            />
           </div>
           <p
             className={cn(
@@ -388,11 +374,7 @@ function GuestRow({
           <span className="block truncate text-xs text-muted-foreground">
             {seatLabel(guest)} · {guest.tableName}
           </span>
-          {guest.checked && guest.checkedBy ? (
-            <span className="block truncate text-xs text-muted-foreground">
-              Checked in by {guest.checkedBy}
-            </span>
-          ) : null}
+          <CheckInAudit guest={guest} />
         </span>
       </button>
       <Button

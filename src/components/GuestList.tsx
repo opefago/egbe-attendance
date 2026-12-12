@@ -1,4 +1,5 @@
 import { Check } from "lucide-react"
+import { CheckInAudit } from "@/components/CheckInAudit"
 import { Button } from "@/components/ui/button"
 import { fullName, guestLabel, initials, seatLabel } from "@/lib/guests"
 import type { Guest, TableGroup } from "@/lib/types"
@@ -11,6 +12,7 @@ type GuestListProps = {
   query: string
   selectedRow: number | null
   pendingRows: number[]
+  allowUndo?: boolean
   onSelect: (row: number) => void
   onToggle: (guest: Guest) => void
 }
@@ -22,6 +24,7 @@ export function GuestList({
   query,
   selectedRow,
   pendingRows,
+  allowUndo = true,
   onSelect,
   onToggle,
 }: GuestListProps) {
@@ -78,32 +81,37 @@ export function GuestList({
                             <span className="block truncate text-xs text-muted-foreground">
                               {seatLabel(guest)} · {guest.tableName}
                             </span>
-                            {guest.checked && guest.checkedBy ? (
-                              <span className="block truncate text-xs text-muted-foreground">
-                                by {guest.checkedBy}
-                              </span>
-                            ) : null}
+                            <CheckInAudit guest={guest} />
                             {selected ? (
                               <span className="block truncate text-xs text-muted-foreground">{guest.email}</span>
                             ) : null}
                           </span>
                         </button>
-                        <Button
-                          type="button"
-                          size="icon-lg"
-                          variant={guest.checked ? "default" : "outline"}
-                          className="mr-1 size-11 shrink-0 rounded-full"
-                          aria-pressed={guest.checked}
-                          aria-label={
-                            guest.checked
-                              ? `Undo check-in for ${guestLabel(guest)}`
-                              : `Check in ${guestLabel(guest)}`
-                          }
-                          disabled={pendingRows.includes(guest.row)}
-                          onClick={() => onToggle(guest)}
-                        >
-                          {guest.checked ? <Check /> : <span className="size-4" />}
-                        </Button>
+                        {guest.checked && !allowUndo ? (
+                          <span
+                            className="mr-1 flex size-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
+                            aria-label={`${guestLabel(guest)} checked in`}
+                          >
+                            <Check />
+                          </span>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="icon-lg"
+                            variant={guest.checked ? "default" : "outline"}
+                            className="mr-1 size-11 shrink-0 rounded-full"
+                            aria-pressed={guest.checked}
+                            aria-label={
+                              guest.checked
+                                ? `Undo check-in for ${guestLabel(guest)}`
+                                : `Check in ${guestLabel(guest)}`
+                            }
+                            disabled={pendingRows.includes(guest.row)}
+                            onClick={() => onToggle(guest)}
+                          >
+                            {guest.checked ? <Check /> : <span className="size-4" />}
+                          </Button>
+                        )}
                       </li>
                     )
                   })}

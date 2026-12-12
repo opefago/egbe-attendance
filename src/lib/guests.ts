@@ -1,6 +1,52 @@
-import type { Guest, RosterPayload, TableGroup } from "@/lib/types"
+import type { AuditEvent, Guest, RosterPayload, TableGroup } from "@/lib/types"
 
 const STORAGE_KEY = "egbe-attendance-checks"
+
+export function parseAudit(raw: unknown): AuditEvent[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (!item || typeof item !== "object") return null
+        const event = item as Partial<AuditEvent>
+        const action = event.action === "undo" ? "undo" : event.action === "checkin" ? "checkin" : null
+        const by = String(event.by ?? "").trim()
+        if (!action || !by) return null
+        return { at: String(event.at ?? "").trim(), action, by }
+      })
+      .filter((event): event is AuditEvent => event != null)
+  }
+
+  const text = String(raw ?? "").trim()
+  if (!text) return []
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const [at = "", actionRaw = "", ...byParts] = line.split("|")
+      const action =
+        actionRaw.trim().toLowerCase() === "undo"
+          ? "undo"
+          : actionRaw.trim().toLowerCase() === "checkin"
+            ? "checkin"
+            : null
+      const by = byParts.join("|").trim()
+      if (!action || !by) return null
+      return { at: at.trim(), action, by }
+    })
+    .filter((event): event is AuditEvent => event != null)
+}
+
+export function serializeAudit(events: AuditEvent[]) {
+  return events.map((event) => `${event.at}|${event.action}|${event.by}`).join("\n")
+}
+
+export function appendAuditEvent(
+  events: AuditEvent[],
+  action: AuditEvent["action"],
+  by: string,
+  at = new Date().toISOString(),
+): AuditEvent[] {
+  return [...events, { at, action, by: by.trim() }]
+}
 
 export function normalizeGuest(guest: Guest): Guest {
   return {
@@ -13,6 +59,7 @@ export function normalizeGuest(guest: Guest): Guest {
     seatNumber: Number(guest.seatNumber) || 0,
     checked: guest.checked === true,
     checkedBy: guest.checkedBy ?? "",
+    audit: parseAudit(guest.audit),
   }
 }
 
@@ -189,7 +236,17 @@ export function writeLocalChecks(guests: Guest[]) {
 
 export function toCsv(guests: Guest[]) {
   const rows = [
-    ["FIRST NAME", "LAST NAME", "EMAIL", "TABLE NAME", "TABLE NUMBER", "SEAT", "CHECKED", "CHECKED BY"],
+    [
+      "FIRST NAME",
+      "LAST NAME",
+      "EMAIL",
+      "TABLE NAME",
+      "TABLE NUMBER",
+      "SEAT",
+      "CHECKED",
+      "CHECKED BY",
+      "AUDIT",
+    ],
   ]
   for (const guest of guests) {
     rows.push([
@@ -201,6 +258,7 @@ export function toCsv(guests: Guest[]) {
       String(guest.seatNumber),
       guest.checked ? "TRUE" : "FALSE",
       guest.checkedBy || "",
+      serializeAudit(guest.audit),
     ])
   }
   return rows

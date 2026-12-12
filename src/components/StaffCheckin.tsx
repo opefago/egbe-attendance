@@ -16,13 +16,14 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
-import { SelectField } from "@/components/ui/select-field"
 import { Separator } from "@/components/ui/separator"
+import { TableSelect } from "@/components/TableSelect"
 import { useIsMobileLayout } from "@/hooks/useMediaQuery"
 import { useRoster } from "@/hooks/useRoster"
 import { ApiError, apiFetch } from "@/lib/api"
 import type { Session } from "@/lib/auth"
 import {
+  appendAuditEvent,
   filterGuests,
   filterPlanTables,
   fullName,
@@ -133,17 +134,34 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
 
   function requestCheck(guest: Guest, checked: boolean) {
     if (pendingRows.includes(guest.row)) return
+    if (!checked) {
+      setStatus("Only admins can undo check-in.")
+      return
+    }
     setConfirmAction({ guest, checked })
   }
 
   async function setChecked(guest: Guest, checked: boolean) {
     if (pendingRows.includes(guest.row)) return
+    if (!checked) {
+      setStatus("Only admins can undo check-in.")
+      return
+    }
     const previous = guests
-    const next = guests.map((item) =>
-      item.row === guest.row
-        ? { ...item, checked, checkedBy: checked ? session.name : "" }
-        : item,
-    )
+    const next = guests.map((item) => {
+      if (item.row !== guest.row) return item
+      let audit = item.audit ?? []
+      if (audit.length === 0 && item.checkedBy) {
+        audit = appendAuditEvent(audit, "checkin", item.checkedBy, "")
+      }
+      audit = appendAuditEvent(audit, "checkin", session.name)
+      return {
+        ...item,
+        checked: true,
+        checkedBy: session.name,
+        audit,
+      }
+    })
     setPendingRows((rows) => [...rows, guest.row])
     setGuests(next)
     try {
@@ -152,15 +170,16 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
         setStatus("Saved on this phone. Google Sheets was not updated.")
         return
       }
-      await apiFetch("/api/checkin", {
+      const result = await apiFetch("/api/checkin", {
         method: "POST",
-        body: JSON.stringify({ row: guest.row, checked }),
+        body: JSON.stringify({ row: guest.row, checked: true }),
       })
-      setStatus(
-        checked
-          ? `Saved ${guestLabel(guest)} to Google Sheets (by ${session.name})`
-          : `Cleared ${guestLabel(guest)} on Google Sheets`,
-      )
+      if (result?.guest) {
+        setGuests((current) =>
+          current.map((item) => (item.row === guest.row ? { ...item, ...result.guest } : item)),
+        )
+      }
+      setStatus(`Saved ${guestLabel(guest)} to Google Sheets (by ${session.name})`)
     } catch (error) {
       setGuests(previous)
       if (error instanceof ApiError && error.status === 401) {
@@ -261,27 +280,12 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
             ))}
           </div>
           <div className="mt-2">
-            <label htmlFor="staff-table-filter" className="sr-only">
-              Filter by table
-            </label>
-            <SelectField
+            <TableSelect
               id="staff-table-filter"
-              value={tableNumber === "all" ? "all" : String(tableNumber)}
-              onChange={(event) => {
-                const value = event.target.value
-                setTableNumber(value === "all" ? "all" : Number(value))
-              }}
-            >
-              <option value="all">All tables</option>
-              {tables.map((table) => {
-                const present = table.guests.filter((guest) => guest.checked).length
-                return (
-                  <option key={table.tableNumber} value={table.tableNumber}>
-                    Table {table.tableNumber} · {table.tableName} ({present}/{table.guests.length})
-                  </option>
-                )
-              })}
-            </SelectField>
+              tables={tables}
+              value={tableNumber}
+              onChange={(next) => setTableNumber(next === null ? "all" : next)}
+            />
           </div>
           {selected ? (
             <div className="mt-2 flex items-center gap-3 rounded-lg border bg-muted/50 p-2">
@@ -298,14 +302,19 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
                   {selected.checked ? " · checked in" : ""}
                 </span>
               </span>
-              <Button
-                type="button"
-                variant={selected.checked ? "outline" : "default"}
-                disabled={pendingRows.includes(selected.row)}
-                onClick={() => requestCheck(selected, !selected.checked)}
-              >
-                {selected.checked ? "Undo" : "Check in"}
-              </Button>
+              {selected.checked ? (
+                <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  In
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  disabled={pendingRows.includes(selected.row)}
+                  onClick={() => requestCheck(selected, true)}
+                >
+                  Check in
+                </Button>
+              )}
             </div>
           ) : query.trim() && matches.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No one matches “{query.trim()}”.</p>
@@ -351,6 +360,7 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
               if (isMobile && guest) setTableNumber(guest.tableNumber)
               setScrollTarget("table")
             }}
+            allowUndo={false}
             onToggle={(guest) => requestCheck(guest, !guest.checked)}
           />
         </aside>
@@ -382,6 +392,7 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
         table={detailTable}
         pendingRows={pendingRows}
         canCheckIn
+        allowUndo={false}
         onClose={() => setOpenTable(null)}
         onToggle={(guest) => requestCheck(guest, !guest.checked)}
       />
@@ -394,21 +405,16 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
       >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirmAction?.checked ? "Check in this seat?" : "Undo check-in?"}
-            </AlertDialogTitle>
+            <AlertDialogTitle>Check in this seat?</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmAction
-                ? confirmAction.checked
-                  ? `Mark ${guestLabel(confirmAction.guest)} at ${confirmAction.guest.tableName} as arrived.`
-                  : `Clear check-in for ${guestLabel(confirmAction.guest)} at ${confirmAction.guest.tableName}.`
+                ? `Mark ${guestLabel(confirmAction.guest)} at ${confirmAction.guest.tableName} as arrived.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              variant={confirmAction?.checked ? "default" : "destructive"}
               onClick={() => {
                 if (!confirmAction) return
                 const { guest, checked } = confirmAction
@@ -416,7 +422,7 @@ export function StaffCheckin({ session, onSignOut, onUnauthorized }: StaffChecki
                 void setChecked(guest, checked)
               }}
             >
-              {confirmAction?.checked ? "Check in" : "Undo"}
+              Check in
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

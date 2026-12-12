@@ -5,7 +5,7 @@ import { TableDetail } from "@/components/TableDetail"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
-import { SelectField } from "@/components/ui/select-field"
+import { TableSelect } from "@/components/TableSelect"
 import { useCheckIn } from "@/hooks/useCheckIn"
 import { useRoster } from "@/hooks/useRoster"
 import { ApiError } from "@/lib/api"
@@ -124,24 +124,14 @@ export function TablesOverview({ session, onBack, onUnauthorized }: TablesOvervi
         </div>
 
         <div className="mt-2">
-          <SelectField
-            value={openTable == null ? "" : String(openTable)}
-            onChange={(event) => {
-              const value = event.target.value
-              setOpenTable(value ? Number(value) : null)
-            }}
+          <TableSelect
+            tables={visible}
+            value={openTable}
+            allowAll={false}
+            placeholder="Jump to a table…"
             aria-label="Jump to table"
-          >
-            <option value="">Jump to a table…</option>
-            {visible.map((table) => {
-              const present = table.guests.filter((guest) => guest.checked).length
-              return (
-                <option key={table.tableNumber} value={table.tableNumber}>
-                  Table {table.tableNumber} · {table.tableName} ({present}/{table.guests.length})
-                </option>
-              )
-            })}
-          </SelectField>
+            onChange={(next) => setOpenTable(typeof next === "number" ? next : null)}
+          />
         </div>
 
         <p className="mt-2 text-xs text-muted-foreground">

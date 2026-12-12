@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from "react"
 import { ApiError, apiFetch } from "@/lib/api"
-import { guestLabel, writeLocalChecks } from "@/lib/guests"
+import { appendAuditEvent, guestLabel, writeLocalChecks } from "@/lib/guests"
 import type { Guest, SheetSource } from "@/lib/types"
 
 type UseCheckInArgs = {
@@ -9,6 +9,7 @@ type UseCheckInArgs = {
   source: SheetSource
   setStatus: (status: string) => void
   actorName: string
+  allowUndo?: boolean
   onUnauthorized: () => void
 }
 
@@ -18,6 +19,7 @@ export function useCheckIn({
   source,
   setStatus,
   actorName,
+  allowUndo = true,
   onUnauthorized,
 }: UseCheckInArgs) {
   const [pendingRows, setPendingRows] = useState<number[]>([])
@@ -25,17 +27,34 @@ export function useCheckIn({
 
   function requestCheck(guest: Guest, checked: boolean) {
     if (pendingRows.includes(guest.row)) return
+    if (!checked && !allowUndo) {
+      setStatus("Only admins can undo check-in.")
+      return
+    }
     setConfirmAction({ guest, checked })
   }
 
   async function setChecked(guest: Guest, checked: boolean) {
     if (pendingRows.includes(guest.row)) return
+    if (!checked && !allowUndo) {
+      setStatus("Only admins can undo check-in.")
+      return
+    }
     const previous = guests
-    const next = guests.map((item) =>
-      item.row === guest.row
-        ? { ...item, checked, checkedBy: checked ? actorName : "" }
-        : item,
-    )
+    const next = guests.map((item) => {
+      if (item.row !== guest.row) return item
+      let audit = item.audit ?? []
+      if (audit.length === 0 && item.checkedBy) {
+        audit = appendAuditEvent(audit, "checkin", item.checkedBy, "")
+      }
+      audit = appendAuditEvent(audit, checked ? "checkin" : "undo", actorName)
+      return {
+        ...item,
+        checked,
+        checkedBy: checked ? actorName : "",
+        audit,
+      }
+    })
     setPendingRows((rows) => [...rows, guest.row])
     setGuests(next)
     try {
@@ -44,14 +63,19 @@ export function useCheckIn({
         setStatus("Saved on this phone. Google Sheets was not updated.")
         return
       }
-      await apiFetch("/api/checkin", {
+      const result = await apiFetch("/api/checkin", {
         method: "POST",
         body: JSON.stringify({ row: guest.row, checked }),
       })
+      if (result?.guest) {
+        setGuests((current) =>
+          current.map((item) => (item.row === guest.row ? { ...item, ...result.guest } : item)),
+        )
+      }
       setStatus(
         checked
           ? `Saved ${guestLabel(guest)} to Google Sheets (by ${actorName})`
-          : `Cleared ${guestLabel(guest)} on Google Sheets`,
+          : `Undid ${guestLabel(guest)} on Google Sheets (by ${actorName})`,
       )
     } catch (error) {
       setGuests(previous)

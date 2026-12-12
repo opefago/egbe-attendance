@@ -30,7 +30,7 @@ if (process.env.VERCEL && !process.env.SESSION_SECRET) {
 let attendanceTitle = null
 let allowlistTitle = null
 let sheetsClient = null
-let checkedByHeaderReady = false
+let attendanceHeadersReady = false
 
 function resolveCredentialsPath() {
   const fromEnv = process.env.GOOGLE_APPLICATION_CREDENTIALS
@@ -196,25 +196,50 @@ async function resolveTitle(spreadsheetId, gid, cacheKey) {
   return match.properties.title
 }
 
-async function ensureCheckedByHeader() {
-  if (checkedByHeaderReady) return
+function parseAudit(raw) {
+  const text = String(raw ?? "").trim()
+  if (!text) return []
+  const events = []
+  for (const line of text.split(/\r?\n/)) {
+    const [at = "", actionRaw = "", ...byParts] = line.split("|")
+    const action = String(actionRaw).trim().toLowerCase()
+    const by = byParts.join("|").trim()
+    if ((action !== "checkin" && action !== "undo") || !by) continue
+    events.push({ at: String(at).trim(), action, by })
+  }
+  return events
+}
+
+function serializeAudit(events) {
+  return (events || []).map((event) => `${event.at}|${event.action}|${event.by}`).join("\n")
+}
+
+async function ensureAttendanceHeaders() {
+  if (attendanceHeadersReady) return
   const sheets = await getSheets()
   const title = await resolveTitle(SHEETS_ID, SHEET_GID, "attendance")
   const result = await sheets.spreadsheets.values.get({
     spreadsheetId: SHEETS_ID,
-    range: `${escapeSheetTitle(title)}!A1:G1`,
+    range: `${escapeSheetTitle(title)}!A1:H1`,
   })
   const headers = (result.data.values && result.data.values[0]) || []
-  const hasCheckedBy = headers.some((cell) => String(cell).trim().toUpperCase() === "CHECKED BY")
-  if (!hasCheckedBy) {
+  const normalized = headers.map((cell) => String(cell).trim().toUpperCase())
+  const updates = []
+  if (!normalized.includes("CHECKED BY")) {
+    updates.push({ range: `${escapeSheetTitle(title)}!G1`, values: [["CHECKED BY"]] })
+  }
+  if (!normalized.includes("AUDIT")) {
+    updates.push({ range: `${escapeSheetTitle(title)}!H1`, values: [["AUDIT"]] })
+  }
+  for (const update of updates) {
     await sheets.spreadsheets.values.update({
       spreadsheetId: SHEETS_ID,
-      range: `${escapeSheetTitle(title)}!G1`,
+      range: update.range,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [["CHECKED BY"]] },
+      requestBody: { values: update.values },
     })
   }
-  checkedByHeaderReady = true
+  attendanceHeadersReady = true
 }
 
 function rowToGuest(values, rowNumber) {
@@ -226,6 +251,7 @@ function rowToGuest(values, rowNumber) {
     tableNumberRaw = "",
     checkedRaw = "",
     checkedBy = "",
+    auditRaw = "",
   ] = values
   const tableNumber = Number.parseInt(String(tableNumberRaw), 10) || 0
   return {
@@ -237,14 +263,15 @@ function rowToGuest(values, rowNumber) {
     tableNumber,
     checked: parseChecked(checkedRaw),
     checkedBy: String(checkedBy || "").trim(),
+    audit: parseAudit(auditRaw),
   }
 }
 
 async function loadRoster() {
-  await ensureCheckedByHeader()
+  await ensureAttendanceHeaders()
   const sheets = await getSheets()
   const title = await resolveTitle(SHEETS_ID, SHEET_GID, "attendance")
-  const range = `${escapeSheetTitle(title)}!A:G`
+  const range = `${escapeSheetTitle(title)}!A:H`
   const result = await sheets.spreadsheets.values.get({
     spreadsheetId: SHEETS_ID,
     range,
@@ -304,11 +331,14 @@ async function findStaffByPin(pin) {
   return staff.find((person) => person.pin === pin) || null
 }
 
-async function setChecked(row, checked, checkedByName) {
+async function setChecked(row, checked, actor) {
   if (!Number.isInteger(row) || row < 2) {
     throw Object.assign(new Error("A guest row is required."), { status: 400 })
   }
-  await ensureCheckedByHeader()
+  if (!checked && actor.role !== "admin") {
+    throw Object.assign(new Error("Only admins can undo check-in."), { status: 403 })
+  }
+  await ensureAttendanceHeaders()
   const sheets = await getSheets()
   const title = await resolveTitle(SHEETS_ID, SHEET_GID, "attendance")
   const guests = await loadRoster()
@@ -316,18 +346,31 @@ async function setChecked(row, checked, checkedByName) {
   if (!guest) {
     throw Object.assign(new Error("That guest is not on the sheet."), { status: 404 })
   }
-  const range = `${escapeSheetTitle(title)}!F${row}:G${row}`
-  const by = checked ? checkedByName : ""
+
+  const audit = [...(guest.audit || [])]
+  // Preserve prior "CHECKED BY" in history if this seat predates the AUDIT column.
+  if (audit.length === 0 && guest.checkedBy) {
+    audit.push({ at: "", action: "checkin", by: guest.checkedBy })
+  }
+  audit.push({
+    at: new Date().toISOString(),
+    action: checked ? "checkin" : "undo",
+    by: actor.name,
+  })
+
+  const by = checked ? actor.name : ""
+  const range = `${escapeSheetTitle(title)}!F${row}:H${row}`
   await sheets.spreadsheets.values.update({
     spreadsheetId: SHEETS_ID,
     range,
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [[checked ? "TRUE" : "FALSE", by]],
+      values: [[checked ? "TRUE" : "FALSE", by, serializeAudit(audit)]],
     },
   })
   guest.checked = checked
   guest.checkedBy = by
+  guest.audit = audit
   const payload = buildRosterPayload(guests)
   return {
     guest,
@@ -406,10 +449,10 @@ async function handleCheckin(req, res, session) {
   }
   const checked = Boolean(payload.checked)
   try {
-    const result = await setChecked(row, checked, session.name)
-    const verb = checked ? "Checked in" : "Cleared"
+    const result = await setChecked(row, checked, session)
+    const verb = checked ? "Checked in" : "Undone"
     console.log(
-      `${verb} ${result.guest.firstName} ${result.guest.lastName} (${result.guest.tableName}) by ${session.name}`,
+      `${verb} ${result.guest.firstName} ${result.guest.lastName} (${result.guest.tableName}) by ${session.name} (${session.role})`,
     )
     sendJson(res, 200, result)
   } catch (error) {

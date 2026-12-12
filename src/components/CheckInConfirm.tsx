@@ -32,7 +32,7 @@ export function CheckInConfirm({ action, onOpenChange, onConfirm }: CheckInConfi
             {action
               ? action.checked
                 ? `Mark ${guestLabel(action.guest)} at ${action.guest.tableName} as arrived.`
-                : `Clear check-in for ${guestLabel(action.guest)} at ${action.guest.tableName}.`
+                : `Clear check-in for ${guestLabel(action.guest)} at ${action.guest.tableName}. This undo is logged to the guest audit trail.`
               : null}
           </AlertDialogDescription>
         </AlertDialogHeader>

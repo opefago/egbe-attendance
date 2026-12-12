@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react"
 import { ArrowLeft, Check, RefreshCw, Search } from "lucide-react"
+import { CheckInAudit } from "@/components/CheckInAudit"
 import { CheckInConfirm } from "@/components/CheckInConfirm"
 import { TableDetail } from "@/components/TableDetail"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { SelectField } from "@/components/ui/select-field"
+import { TableSelect } from "@/components/TableSelect"
 import { useCheckIn } from "@/hooks/useCheckIn"
 import { useRoster } from "@/hooks/useRoster"
 import { ApiError } from "@/lib/api"
@@ -137,27 +138,12 @@ export function GuestDirectory({ session, onBack, onUnauthorized }: GuestDirecto
         </div>
 
         <div className="mt-2">
-          <label htmlFor="table-filter" className="sr-only">
-            Filter by table
-          </label>
-          <SelectField
+          <TableSelect
             id="table-filter"
-            value={tableNumber === "all" ? "all" : String(tableNumber)}
-            onChange={(event) => {
-              const value = event.target.value
-              setTableNumber(value === "all" ? "all" : Number(value))
-            }}
-          >
-            <option value="all">All tables</option>
-            {tables.map((table) => {
-              const present = table.guests.filter((guest) => guest.checked).length
-              return (
-                <option key={table.tableNumber} value={table.tableNumber}>
-                  Table {table.tableNumber} · {table.tableName} ({present}/{table.guests.length})
-                </option>
-              )
-            })}
-          </SelectField>
+            tables={tables}
+            value={tableNumber}
+            onChange={(next) => setTableNumber(next === null ? "all" : next)}
+          />
         </div>
 
         <p className="mt-2 text-xs text-muted-foreground">
@@ -259,11 +245,7 @@ function GuestRow({
             {seatLabel(guest)}
             {guest.email ? ` · ${guest.email}` : ""}
           </span>
-          {guest.checked && guest.checkedBy ? (
-            <span className="block truncate text-xs text-muted-foreground">
-              Checked in by {guest.checkedBy}
-            </span>
-          ) : null}
+          <CheckInAudit guest={guest} />
         </span>
       </button>
       <Button
