@@ -555,8 +555,38 @@ async function serveStatic(req, res, urlPath) {
   createReadStream(full).pipe(res)
 }
 
+function resolvePathname(req) {
+  const host = req.headers.host || "localhost"
+  let pathname = "/"
+  try {
+    pathname = new URL(req.url || "/", `http://${host}`).pathname
+  } catch {
+    pathname = String(req.url || "/").split("?")[0] || "/"
+  }
+
+  const forwarded = req.headers["x-forwarded-uri"] || req.headers["x-invoke-path"]
+  if (typeof forwarded === "string") {
+    const forwardedPath = forwarded.split("?")[0]
+    if (forwardedPath.startsWith("/api/")) pathname = forwardedPath
+  }
+
+  const slug = req.query?.path
+  if (slug) {
+    const parts = (Array.isArray(slug) ? slug : String(slug).split("/")).filter(Boolean)
+    const fromSlug = `/api/${parts.join("/")}`
+    const stripped = pathname.replace(/\/+$/, "")
+    if (!stripped.startsWith("/api/") || stripped === "/api" || stripped.includes("[...")) {
+      pathname = fromSlug
+    }
+  }
+
+  if (pathname.length > 1 && pathname.endsWith("/")) pathname = pathname.slice(0, -1)
+  return pathname
+}
+
 export async function handleRequest(req, res, { serveFiles = true } = {}) {
-  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`)
+  const pathname = resolvePathname(req)
+  const url = { pathname }
   const method = req.method || "GET"
   console.log(`${new Date().toISOString().slice(11, 19)}  ${method} ${url.pathname}`)
 
